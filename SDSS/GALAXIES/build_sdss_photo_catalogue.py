@@ -98,7 +98,6 @@ c_p = SkyCoord(ra=photo['RA'] * u.deg, dec=photo['DEC'] * u.deg)
 idx, sep, _ = c_p.match_to_catalog_sky(c_t)
 
 ind_photx = np.nonzero(sep < max_sep_photx_arcmin * u.arcmin)[0]
-ind_nophotx = np.nonzero(sep >= max_sep_photx_arcmin * u.arcmin)[0]
 photx = photo[ind_photx]
 print(f"Reduced photo sample has {len(photx)} members.")
 
