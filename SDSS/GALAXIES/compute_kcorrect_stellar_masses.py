@@ -100,6 +100,10 @@ cmm_i = smp['cmodelmag_i'] if 'cmodelmag_i' in smp.columns else cmodelmag(
 cmm_r = smp['cmodelmag_r'] if 'cmodelmag_r' in smp.columns else cmodelmag(
 	smp['devmag_r'], smp['expmag_r'], smp['fracdev_r'], 'r')
 
+# Correct cmodel magnitudes for extinction
+cmm_i -= smp['extinction_i']
+cmm_r -= smp['extinction_r']
+
 # Arrange the 5-band data in array form, as expected by kcorrect. Clip the
 # redshift to sensible values to avoid numerical problems (any others would
 # be irrelevant for our purposes anyway).
@@ -130,12 +134,14 @@ coeffs = kc.fit_coeffs(redshift=zred, maggies=maggies, ivar=ivar)
 
 # Compute the derived quantities, which includes in particular the stellar
 # mass. For a (typically very small) number of galaxies this gives negative or
-# zero mass, so we clip these artificially to 10 M_Sun.
+# zero mass, so we set these explicitly to NaN.
 derived = kc.derived(redshift=zred, coeffs=coeffs)
 print(f"There are {np.count_nonzero(derived['mremain'] <= 0)} "
 	  f"galaxies with M <= 0.")
-logmstar = np.log10(np.clip(derived['mremain'], 1e1, None))
-logmstar[ind_bad] = -10
+logmstar = np.log10(derived['mremain'])
+ind_invalid = np.nonzero(derived['mremain'] <= 0)[0]
+logmstar[ind_bad] = np.nan
+logmstar[ind_invalid] = np.nan
 
 # Alternatively, use the calculated k-correction and mass-to-light ratio for
 # the i-band to compute the mass based on cmodelmag.
@@ -147,9 +153,11 @@ mtol_i = derived['mtol'][:, 3]
 mstar = lum_i * mtol_i
 
 # ... again, treat galaxies with zero or negative mass to avoid issues.
-print(f"There are {np.count_nonzero(mstar <= 0)} galaxies with M <= 0.")
-logmstar_c = np.log10(np.clip(mstar, 1e1, None))
-logmstar_c[ind_bad] = -10
+ind_invalid = np.nonzero(mstar <= 0)[0]
+print(f"There are {len(ind_invalid)} galaxies with cmodelmag_i M <= 0")
+logmstar_c = np.log10(mstar)
+logmstar_c[ind_invalid] = np.nan
+logmstar_c[ind_bad] = np.nan
 
 # Gather and write the results
 kresult = Table()
