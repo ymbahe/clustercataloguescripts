@@ -9,7 +9,7 @@ from pdb import set_trace
 import os
 
 data_dir = '/Users/ybahe/Projects/ClusterCatalogues/DATA/SDSS'
-photx = Table.read(f'{data_dir}/PhotxCombined.dat', format='ascii')
+photx = Table.read(f'{data_dir}/PhotX.dat', format='ascii')
 c_p = SkyCoord(ra=photx['RA'] * u.deg, dec=photx['DEC'] * u.deg, frame='icrs')
 print(f"Read PHOTX catalogue {len(c_p)} entries.")
 

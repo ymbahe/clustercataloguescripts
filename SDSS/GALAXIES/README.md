@@ -5,9 +5,7 @@ This document describes the pipeline to produce the SDSS galaxy catalogues.
 
 0) Extract the SDSS data through CasJobs.
 
-1) Download and clean the SIMBAD catalogue, with `download_simbad_catalogue.py` and `clean_simbad_catalogue.py`.
-
-2) Compile the photometric catalogues, including spectroscopic redshifts where available. This is done within the notebook `SDSS-build-photo-sample.ipynb`, based on the output from CasJobs queries on DR7 and DR19, and produces two tables:
+1) Compile the photometric catalogues, including spectroscopic redshifts where available. This is done with the script `build_sdss_photo_catalogue.py` (derived from the notebook `SDSS-build-photo-sample.ipynb`), based on the output from CasJobs queries on DR7 and DR19, and produces two tables:
 	
 	a) `PhotX.fits` [1,883,379 entries], all photometric objects within 1 degree from a spectroscopic tracer galaxy (see below)
 	b) `PhotC.fits` [1,735,032 entries], all photometric objects within a reduced radius of 10 arcmin around a spectroscopic tracer. An alternative version, `PhotC5.fits` also exists, which lowers the radius further to 5 arcmin [1,542,297 entries]. Note that this table is *not* used for the main analysis, it is *only* used to calculate the global completeness of the catalogue, as in Fig. 3 and Appendix D2. In particular, it is also *not* used for the local completeness estimation around seeds; that uses the "clean photometric" catalogue `PhotoCX_D26.fits` from step 3 below.
@@ -15,6 +13,8 @@ This document describes the pipeline to produce the SDSS galaxy catalogues.
 The "spectroscopic tracers" are spectroscopic objects with redshift > 0.01 (to exclude stars), no warnings, and targetted either as LEGACY or PERSEUS. They basically cover the spectroscopic footprint.
 
 Spectroscopic redshifts are pulled from the Wisconsin PCA catalogues, DESI, a DR19 CasJobs query, and SIMBAD.
+
+2) Download and clean the SIMBAD catalogue, with `download_simbad_catalogue.py` and `clean_simbad_catalogue.py`.
 
 3) Reduce the photometric sample to a "clean" version that only includes bona-fide galaxies (many of the entries in PhotX are stars/artefacts). This is done with the (short) script `clean_photx_for_completeness.py`, and produces a smaller table, `PhotoCX_D26.fits` [794,927 entries]. Of these, 614,500 have spec-zs, which is quite a low fraction because the catalogue does not exclude saturated galaxies (though they are flagged through the `SaturFlag` column). Note, the older `PhotoCX.fits` has been verified to be identical to the re-run `PhotoCX_D26.fits` (17 Dec 2026).
 
@@ -30,4 +30,4 @@ Spectroscopic redshifts are pulled from the Wisconsin PCA catalogues, DESI, a DR
 
 5) Visual inspection of suspicious masses to resolve them. This is done via the Jupyter notebook `SDSS-Galaxies-VisualMstarInspection.ipynb`. It should *not* have to be re-done anymore, only if the underlying catalogue changes significantly. The output is recorded in a series of ASCII tables, within the sub-directory `VisualClassificationsMstar` in the SDSS data directory.
 
-6) Build the final spectroscopic catalogue, with `build_sdss_spectroscopic_catalogue.py`. This ingests the visual mass classification results, assigns a fiducial mass to each object, and then filters out galaxies in the required redshift range and with a mass of at least 10.2. The final catalogue is written to `SpecGalSelect_D26.fits`; this is the main input to the halo mass finding pipeline.
+6) Build the final spectroscopic catalogue, with `build_sdss_spectroscopic_catalogue.py`. This ingests the visual mass classification results, assigns a fiducial mass to each object, and then filters out galaxies in the required redshift range and with a mass of at least 8.0. The final catalogue is written to `SpecGalSelect_D26.fits`; this is the main input to the halo mass finding pipeline.
