@@ -69,4 +69,6 @@ ind_goodz = np.nonzero(zflag == 1)[0]
 simgood = simgal[ind_goodz]
 
 # Write out the subset with good redshifts
+simgood.rename_column('ra', 'RA')
+simgood.rename_column('dec', 'DEC')
 simgood.write(f'{data_dir}/{output_file}', format='ascii', overwrite=True)
