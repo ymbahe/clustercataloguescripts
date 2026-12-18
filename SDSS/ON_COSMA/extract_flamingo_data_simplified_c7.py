@@ -50,8 +50,7 @@ if args.mseedlim is not None:
 # Load data
 with h5.File(f'/snap7/scratch/dp004/dc-bahe1/FlamingoObsData/{args.datafile}', 'r') as f:
     cenflag = f['CentralFlag'][...]
-    censhi = f['CentralSHI'][...]
-    soapindex = f['SOAPIndex'][...]
+    censhi = f['CentralSHI'][...]   # NOT SOAP index, but into this catalogue
     pos = f['Coordinates'][...]
     if args.usetruemstar:
         mstar = f['LogMstarTrue'][...]
@@ -67,11 +66,7 @@ with h5.File(f'/snap7/scratch/dp004/dc-bahe1/FlamingoObsData/{args.datafile}', '
     m200 = f['M200'][...]
     isnap = f['SnapshotIndex'][...]
     boxsize = f['Boxsize'][...]
-    #scatter = 0.1
-    #isnap = 78
-    #boxsize = 2800.0
 print(f"Loaded data for {len(cenflag)} galaxies.")
-
 
 fraccode = f'{sub_fraction*100:.0f}p'.replace('.', 'p') if sub_fraction is not None else '100p'
 mstarcode = f'{mstarlim:.1f}'.replace('.', 'p')
@@ -122,21 +117,16 @@ dvz_mm = np.zeros((n_seed, 3))
 
 # Distance of each seed from its central. NOT a feature, but stored for
 # possible ancillary use.
-rev_soap = np.zeros(np.max(soapindex)+1, dtype=int) - 1
-rev_soap[soapindex] = np.arange(len(soapindex))
 dpos_cen = periodic_wrapping(
-    pos[ind_seed, :] - pos[rev_soap[censhi[ind_seed]], :], boxsize)
+    pos[ind_seed, :] - pos[censhi[ind_seed], :], boxsize)
 d3d_cen = np.sqrt(dpos_cen[:, 0]**2 + dpos_cen[:, 1]**2 + dpos_cen[:, 2]**2)
 d2d_cen = np.sqrt(dpos_cen[:, 0]**2 + dpos_cen[:, 1]**2)
 del dpos_cen
 
-ind_nocen = np.nonzero(
-    (censhi[ind_seed] < 0) | (rev_soap[censhi[ind_seed]] < 0))[0]
+ind_nocen = np.nonzero(censhi[ind_seed] < 0)[0]
 d3d_cen[ind_nocen] = np.nan
 d2d_cen[ind_nocen] = np.nan
-del rev_soap, soapindex
-
-set_trace()
+del censhi
 
 # Gather galaxy data in a structure for processing
 gdata = {
