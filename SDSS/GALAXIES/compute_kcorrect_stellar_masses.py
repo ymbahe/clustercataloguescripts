@@ -107,6 +107,10 @@ cmm_r = smp['cmodelmag_r'] if 'cmodelmag_r' in smp.columns else cmodelmag(
 cmm_i -= smp['extinction_i']
 cmm_r -= smp['extinction_r']
 
+# As a safety check, print out the minimum values of the cmodelmags,
+# to see whether any of them are -9999.
+print(f"Min cmm_i = {np.nanmin(cmm_i)}, min cmm_r = {np.nanmin(cmm_r)}")
+
 # Arrange the 5-band data in array form, as expected by kcorrect. Clip the
 # redshift to sensible values to avoid numerical problems (any others would
 # be irrelevant for our purposes anyway).
@@ -156,11 +160,14 @@ mtol_i = derived['mtol'][:, 3]
 mstar = lum_i * mtol_i
 
 # ... again, treat galaxies with zero or negative mass to avoid issues.
-ind_invalid = np.nonzero(mstar <= 0)[0]
+ind_invalid = np.nonzero((mstar <= 0) | (cmm_i < 0))[0]
 print(f"There are {len(ind_invalid)} galaxies with cmodelmag_i M <= 0")
 logmstar_c = np.log10(mstar)
 logmstar_c[ind_invalid] = np.nan
 logmstar_c[ind_bad] = np.nan
+
+# To be absolutely sure that there are no infinite masses hainging around
+logmstar_c[~np.isfinite(logmstar_c)] = np.nan
 
 # Gather and write the results
 kresult = Table()
