@@ -51,6 +51,7 @@ if args.mseedlim is not None:
 with h5.File(f'/snap7/scratch/dp004/dc-bahe1/FlamingoObsData/{args.datafile}', 'r') as f:
     cenflag = f['CentralFlag'][...]
     censhi = f['CentralSHI'][...]
+    soapindex = f['SOAPIndex'][...]
     pos = f['Coordinates'][...]
     if args.usetruemstar:
         mstar = f['LogMstarTrue'][...]
@@ -121,11 +122,21 @@ dvz_mm = np.zeros((n_seed, 3))
 
 # Distance of each seed from its central. NOT a feature, but stored for
 # possible ancillary use.
+rev_soap = np.zeros(np.max(soapindex)+1, dtype=int) - 1
+rev_soap[soapindex] = np.arange(len(soapindex))
 dpos_cen = periodic_wrapping(
-    pos[ind_seed, :] - pos[censhi[ind_seed], :], boxsize)
+    pos[ind_seed, :] - pos[rev_soap[censhi[ind_seed]], :], boxsize)
 d3d_cen = np.sqrt(dpos_cen[:, 0]**2 + dpos_cen[:, 1]**2 + dpos_cen[:, 2]**2)
 d2d_cen = np.sqrt(dpos_cen[:, 0]**2 + dpos_cen[:, 1]**2)
 del dpos_cen
+
+ind_nocen = np.nonzero(
+    (censhi[ind_seed] < 0) | (rev_soap[censhi[ind_seed]] < 0))[0]
+d3d_cen[ind_nocen] = np.nan
+d2d_cen[ind_nocen] = np.nan
+del rev_soap, soapindex
+
+set_trace()
 
 # Gather galaxy data in a structure for processing
 gdata = {
@@ -172,7 +183,7 @@ for iiseed, iseed in enumerate(subind_seed):
         all_seed_data[key][iiseed, ...] = iseed_data[key]
 
     # Write output periodically - not just at the end...
-    if n_tick >= 1000000:
+    if n_tick >= 1000000 and all_seed_data is not None:
         with h5.File(output_file, 'w') as o:
             for key in all_seed_data:
                 o[key] = all_seed_data[key]
@@ -189,16 +200,17 @@ for iiseed, iseed in enumerate(subind_seed):
         n_tick = 0
             
 # Write everything at the end!
-with h5.File(output_file, 'w') as o:
-    for key in all_seed_data:
-        o[key] = all_seed_data[key]
+if all_seed_data is not None:
+    with h5.File(output_file, 'w') as o:
+        for key in all_seed_data:
+            o[key] = all_seed_data[key]
         
-    # And also store the true information!
-    o['M200'] = m200[ind_seed]
-    if mstar50 is not None:
-        o['LogMstar50kpc'] = mstar50[ind_seed]
-    o['CenFlag'] = cenflag[ind_seed]
-    o['SeedIndex'] = ind_seed
-    o['SeedGalIndex'] = subind_seed
-    o['D3D'] = d3d_cen
-    o['D2D'] = d2d_cen
+        # And also store the true information!
+        o['M200'] = m200[ind_seed]
+        if mstar50 is not None:
+            o['LogMstar50kpc'] = mstar50[ind_seed]
+        o['CenFlag'] = cenflag[ind_seed]
+        o['SeedIndex'] = ind_seed
+        o['SeedGalIndex'] = subind_seed
+        o['D3D'] = d3d_cen
+        o['D2D'] = d2d_cen
