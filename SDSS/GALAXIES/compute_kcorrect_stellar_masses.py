@@ -86,8 +86,10 @@ rev_sorter_ph = np.zeros(len(sorter_ph), dtype=int) - 1
 rev_sorter_ph[sorter_ph] = np.arange(len(sorter_ph))
 
 smp = smp[sorter_ph[rev_sorter_sm]]
-print("Check: max ObjID offset is",
-	np.max(np.abs(smp['ObjID'] - specmaster_objid['ObjID'])))
+max_offset = np.max(np.abs(smp['ObjID'] - specmaster_objid['ObjID']))
+print(f"Check: max ObjID offset is {max_offset}")
+if max_offset > 0:
+	raise ValueError("ObjID matching failure!")
 
 # Pull the redshift from specmaster, which we need to load for that
 specmaster = Table.read(f'{data_dir}/{specmaster_file}', format='fits')
