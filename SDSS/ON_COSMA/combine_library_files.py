@@ -128,13 +128,13 @@ for icompl, fcompl in enumerate(f_compls):
     for key in lib_features_curr:
         allfeatures[key][:, icompl] = lib_features_curr[key]
 
-    print(f"Writing (partial) output...")
-    with h5.File(output_file, 'w') as o:
-        for key in allfeatures:
-            o[key] = allfeatures[key]
-        o['CompletenessFractions'] = f_compls/100
-        o['CenFlag'] = lib_cenflag_curr
-        o['LogM200'] = lib_logmass_curr
+print(f"Writing output...")
+with h5.File(output_file, 'w') as o:
+    for key in allfeatures:
+        o[key] = allfeatures[key]
+    o['CompletenessFractions'] = f_compls/100
+    o['CenFlag'] = lib_cenflag_curr
+    o['LogM200'] = lib_logmass_curr
 
 # Final part: generate sorters
 print(f"Generating sorters...")
