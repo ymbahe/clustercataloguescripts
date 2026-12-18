@@ -3,14 +3,14 @@
 import numpy as np
 import kcorrect.kcorrect
 import kcorrect.utils
-from astropy.table import Table
+from astropy.table import Table, vstack
 from astropy.cosmology import Planck18
 import matplotlib.pyplot as plt
 
 data_dir = '/Users/ybahe/Projects/ClusterCatalogues/DATA/SDSS/'
 specmaster_file = 'SpecMaster_D26.fits'
 
-dr = 19 # 7 or 19
+dr = 7 # 7 or 19
 
 # Define two short helper functions to convert between magnitudes and (linear)
 # "maggy" units
@@ -61,7 +61,7 @@ elif dr == 19:
 		f'{data_dir}/SpecMasterCatPhotometry_DR19_ymbahe.fit', format='fits')
 else:
 	raise ValueError(f"Invalid DR {dr}!")
-smp.rename_dataset('objid', 'ObjID')
+smp.rename_column('objid', 'ObjID')
 
 # We need to realign the tables to the ObjID lists extracted from
 # `extract_kcorrect_objids.py`. This is necessary because CasJobs does not
@@ -116,7 +116,7 @@ zred = np.clip(smp['Redshift'], 0.0001, 1.0)
 # In some cases the magnitudes are -9999, indicating failures; we exclude
 # these galaxies from processing.
 ind_bad = np.unique(np.nonzero(mags < 0)[0])
-print(f"There are {len(ind_bad)} bad sources, out of {len(sp)}.")
+print(f"There are {len(ind_bad)} bad sources, out of {len(smp)}.")
 mags[ind_bad, :] = 20
 maggies, ivar = kcorrect.utils.sdss_asinh_to_maggies(
 	mag=mags, mag_err=errs, extinction=exts)
@@ -153,9 +153,9 @@ logmstar_c[ind_bad] = -10
 
 # Gather and write the results
 kresult = Table()
-kresult['ObjID'] = smp['objid']
+kresult['ObjID'] = smp['ObjID']
 kresult['LogMstarM'] = logmstar
 kresult['LogMstarC'] = logmstar_c
 kresult['cmodelmag_r'] = cmm_r
 kresult.write(
-	f'{data_dir}/KCorrectTableDR{dr}-B.fits', format='fits', overwrite=True)
+	f'{data_dir}/KCorrectTableDR{dr}-D26.fits', format='fits', overwrite=True)
