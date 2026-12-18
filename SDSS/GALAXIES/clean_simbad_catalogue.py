@@ -19,6 +19,14 @@ ind_hasz = np.logical_not(simbad['rvz_redshift'].mask).nonzero()[0]
 print(f"There are {len(ind_hasz)} SIMBAD sources with redshift.")
 simz = simbad[ind_hasz]
 
+gal_types = {'G', 'LSB', 'bCG', 'SBG', 'H2G', 'EmG', 'AGN', 'SyG', 'Sy1',
+             'Sy2', 'rG', 'LIN', 'QSO', 'Bla', 'BLL', 'GiP', 'GiG', 'GiC',
+             'BiC', 'IG', 'PaG', 'AG?', 'Bz?', 'Q?'}
+
+otypes = simz['alltypes.otypes'].filled('')
+isgal = np.array([bool(gal_types & set(s.split('|'))) for s in otypes])
+
+"""
 # Identify objects marked as galaxies, and restrict the selection to those
 isgal = np.zeros(len(simz), dtype=int) - 1
 for igal in range(len(simz)):
@@ -26,8 +34,24 @@ for igal in range(len(simz)):
     if type_string is np.ma.masked:
         continue
     otypes = type_string.split('|')
-    isgal[igal] = 1 if 'G' in otypes else 0
+
+    if 'AG?' in otypes and not 'G' in otypes: ctr_agnq += 1
+
+    isgal[igal] = 0
+    if 'Sy2' in otypes: isgal[igal] = 3
+    if 'BiC' in otypes: isgal[igal] = 2
+    if 'G' in otypes: isgal[igal] = 1
+
+    #isgal[igal] = 3 if 'Sy2' in otypes
+    #isgal[igal] = 2 if 'BiC' in otypes# else 0
+    #isgal[igal] = 1 if 'G' in otypes# else 0
+
+print(ctr_agnq)
+"""
+
 simz['GalFlag'] = isgal
+
+#set_trace()
 
 ind_simgal = np.nonzero(simz['GalFlag'] == 1)[0]
 print(f"There are {len(ind_simgal)} galaxies in SIMBAD sample.")
