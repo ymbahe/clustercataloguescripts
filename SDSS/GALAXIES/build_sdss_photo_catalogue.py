@@ -74,7 +74,10 @@ photo.rename_column('dec', 'DEC')
 
 # ======== Limit the sample to the spectroscopic footprint ===============
 
-# Load the spectroscopic catalogue (DR8, later ones only add non-Legacy)
+# Load the spectroscopic catalogue. We use DR8 here - later DRs mostly add
+# non-Legacy spectra, and plausibly also re-observe previous Legacy targets
+# that would then no longer be flagged as Main Galaxy Survey targets for their
+# spectroscopic primary observation.
 specall = Table.read(f'{data_dir}/SpecGalDR8_ymbahe.fit', format='fits')
 specall.rename_column('ra', 'RA')
 specall.rename_column('dec', 'DEC')
@@ -113,6 +116,9 @@ photx['Redshift'] = np.zeros(len(photx)) - 1
 
 # 1) Wisconsin-Legacy
 wbc = Table.read(f'{data_dir}/wisconsin_pca_bc03-26.fits', format='fits')
+
+# Safety check to not inadvertently remove low-z galaxies (ambiguous docs)
+assert not np.any((wbc['WARNING'] == 1) & (wbc['Z'] < 0.05))
 ind_wb_all = np.nonzero(
     (wbc['SPECPRIMARY'] == 1)
     & (wbc['WARNING'] == 0)
@@ -138,6 +144,9 @@ photx['SpecSourceIndexWiscLegacy'][idx_px_wl] = idx_wl_px
 
 # 2) Wisconsin-BOSS
 wbcb = Table.read(f'{data_dir}/wisconsin_pca_bc03-DR12-boss.fits', format='fits')
+
+# Safety check to not inadvertently remove low-z galaxies (ambiguous docs)
+assert not np.any((wbcb['WARNING'] == 1) & (wbcb['Z'] < 0.05))
 ind_wbb_all = np.nonzero(
     (wbcb['SPECPRIMARY'] == 1)
     & (wbcb['WARNING'] == 0)
@@ -230,15 +239,6 @@ ind_ngc1275 = ind_ngc1275[0]
 photx['SpecSource'][ind_ngc1275] = 6
 photx['Redshift'][ind_ngc1275] = 0.017670
 
-# ==== Extract objects with spec-zs ====
-
-ind_specmaster = np.nonzero(photx['SpecSource'] > 0)[0]
-print(
-	f"There are {len(ind_specmaster)} sources in SpecMaster catalogue "
-	f"(with spectra)."
-)
-specmaster = photx[ind_specmaster]
-specmaster['PhotXIndex'] = ind_specmaster
 
 # === Finally, pull in the Primary Target flag from DR7 (for convenience) ===
 
@@ -258,6 +258,17 @@ photx['PrimFlagDR7'] = prim_flag
 
 print("PrimFlagDR7 values:", np.bincount(photx['PrimFlagDR7'] + 1))
 print(f"SpecSource values:", np.bincount(photx['SpecSource']))
+
+
+# ==== Extract objects with spec-zs ====
+
+ind_specmaster = np.nonzero(photx['SpecSource'] > 0)[0]
+print(
+	f"There are {len(ind_specmaster)} sources in SpecMaster catalogue "
+	f"(with spectra)."
+)
+specmaster = photx[ind_specmaster]
+specmaster['PhotXIndex'] = ind_specmaster
 
 
 # === Extract subset of galaxies closer to spectracers (for completeness) ===
