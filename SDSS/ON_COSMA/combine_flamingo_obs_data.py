@@ -39,6 +39,11 @@ data = {}
 for iifile in range(n_in):
     print(iifile)
     input_file = f'{data_dir}/{in_root}.{iifile}'
+
+    if not os.path.isfile(input_file):
+        print(f"WARNING! Could not find input file {input_file}...")
+        continue
+
     with h5.File(input_file, 'r') as f:
 
         ind_use = np.nonzero(f['MStarCen'][...] > 0)[0]
@@ -55,7 +60,6 @@ print(data.keys())
 with h5.File(full_output_file, 'w') as o:
     for key in data:
         o[key] = data[key]
-
 
 print(np.count_nonzero(data['MStarCen'] <= 0))
       
