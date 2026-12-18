@@ -40,7 +40,7 @@ print(f"Read {len(vclass_close)} close pair results")
 
 vclass_close_x = Table.read(
 	f'{vis_dir}/ClosePairs_ExtraVisualInfo.dat', format='ascii')
-print(f"Read {len(vclass_close)} extra info for close pairs")
+print(f"Read {len(vclass_close_x)} extra info for close pairs")
 
 vclass_single = Table.read(
 	f'{vis_dir}/SingleGalaxies_VisualClassification.dat', format='ascii')
@@ -60,7 +60,6 @@ specgal_trimmed = Table.read(f'{data_dir}/SpecGalCatalogue_OldTrimmed.fits', for
 ind_trimmed = np.nonzero(~np.isin(specgal['objid'], specgal_trimmed['objid']))[0]
 print("Number of trimmed galaxies:", len(ind_trimmed))
 
-sorter_ot = np.argsort(specgal_trimmed['objid'])
 sorter_new = np.argsort(specgal['objid'])
 
 idx_guess = np.searchsorted(specgal['objid'], specgal_trimmed['objid'], sorter=sorter_new)
@@ -242,7 +241,7 @@ specgal['FlagMassCheck'][sg_closex] = vclass_close_x['MassType']
 
 sind_man = np.nonzero(vclass_close_x['MassType'] == 4)[0]
 ind_man = vclass_close_x['GalaxyIndex'][sind_man]
-print(f"TRI: {len(sind_man)} entries with manual masses.")
+print(f"{len(sind_man)} entries with manual masses.")
 
 ssind_update = np.nonzero(~np.isin(sind_man, ind_repeat[ind_repeat_manual]))[0]
 ssind_noupdate = np.nonzero(np.isin(sind_man, ind_repeat[ind_repeat_manual]))[0]
