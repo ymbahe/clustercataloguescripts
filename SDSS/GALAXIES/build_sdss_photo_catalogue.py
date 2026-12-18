@@ -113,6 +113,20 @@ photx['SpecSourceIndexSDSS'] = np.zeros(len(photx), dtype=int) - 1
 photx['SpecSourceIndexSIMBAD'] = np.zeros(len(photx), dtype=int) - 1
 photx['Redshift'] = np.zeros(len(photx)) - 1
 
+# Set up SkyCoord object of PhotX, for matching
+c_px = SkyCoord(ra=photx['RA'] * u.deg, dec=photx['DEC'] * u.deg)
+
+# Helper function for matching
+def match_catalogue(cat, max_sep_arcsec=3.0):
+	c_cat = SkyCoord(ra=cat['RA'] * u.deg, dec=cat['DEC'] * u.deg)
+	idx, sep, _ = c_px.match_to_catalog_sky(c_cat)
+	idxr, sepr, _ = c_cat.match_to_catalog_sky(c_px)
+	ind_px = np.nonzero(
+		(sep < max_sep_arcsec * u.arcsec)
+		& (idxr[idx] == np.arange(len(sep)))
+	)[0]
+	return ind_px, idx
+
 # 1) Wisconsin-Legacy
 wbc = Table.read(f'{data_dir}/wisconsin_pca_bc03-26.fits', format='fits')
 
@@ -125,14 +139,7 @@ ind_wb_all = np.nonzero(
 )[0]
 print(f"Wisconsin-Legacy has {len(ind_wb_all)} objects.")
 
-c_w = SkyCoord(
-	ra=wbc['RA'][ind_wb_all] * u.deg, dec=wbc['DEC'][ind_wb_all] * u.deg)
-c_px = SkyCoord(ra=photx['RA'] * u.deg, dec=photx['DEC'] * u.deg)
-
-idx, sep, _ = c_px.match_to_catalog_sky(c_w)
-idxr, sepr, _ = c_w.match_to_catalog_sky(c_px)
-ind_px = np.nonzero(
-	(sep < 3 * u.arcsec) & (idxr[idx] == np.arange(len(sep))))[0]
+ind_px, idx = match_catalogue(wbc[ind_wb_all])
 print(f"Found {len(ind_px)} bijective matches of Wisconsin-Legacy to Photx.")
 
 idx_px_wl = ind_px
@@ -152,14 +159,8 @@ ind_wbb_all = np.nonzero(
     & (wbcb['Z_ERR'] < 0.0003)
 )[0]
 print(f"Wisconsin-BOSS has {len(ind_wbb_all)} objects.")
-c_w = SkyCoord(
-	ra=wbcb['RA'][ind_wbb_all] * u.deg, dec=wbcb['DEC'][ind_wbb_all] * u.deg)
-c_px = SkyCoord(ra=photx['RA'] * u.deg, dec=photx['DEC'] * u.deg)
 
-idx, sep, _ = c_px.match_to_catalog_sky(c_w)
-idxr, sepr, _ = c_w.match_to_catalog_sky(c_px)
-ind_px = np.nonzero(
-	(sep < 3 * u.arcsec) & (idxr[idx] == np.arange(len(sep))))[0]
+ind_px, idx = match_catalogue(wbcb[ind_wbb_all])
 subind_new = np.nonzero(photx['SpecSource'][ind_px] == 0)[0]
 
 photx['SpecSource'][ind_px[subind_new]] = 2
@@ -175,12 +176,9 @@ desi = Table.read(f'{desi_data_dir}/DESI-specz.fits', format='fits')
 ind_desi = np.nonzero(desi['RedshiftError'] < 0.0003)[0]
 
 print(f"DESI has {len(ind_desi)} objects.")
-c_s = SkyCoord(ra=desi['RA'][ind_desi] * u.deg, dec=desi['DEC'][ind_desi] * u.deg)
-c_px = SkyCoord(ra=photx['RA'] * u.deg, dec=photx['DEC'] * u.deg)
 
-idx, sep, _ = c_px.match_to_catalog_sky(c_s)
-idxr, sepr, _ = c_s.match_to_catalog_sky(c_px)
-ind_px = np.nonzero((sep < 3 * u.arcsec) & (idxr[idx] == np.arange(len(sep))))[0]
+ind_px, idx = match_catalogue(desi[ind_desi])
+
 subind_new = np.nonzero(photx['SpecSource'][ind_px] == 0)[0]
 print(f"Found {len(subind_new)} additional bijective matches of DESI to Photx.")
 print(f"   ({len(ind_px)} total)")
@@ -191,17 +189,16 @@ photx['SpecSourceIndexDESI'][ind_px] = ind_desi[idx[ind_px]]
 
 # 4) Other SDSS spectra, from DR19
 spec19 = Table.read(f'{data_dir}/SpecGalDR19All_ymbahe.csv', format='csv')
+spec19.rename_column('ra', 'RA')
+spec19.rename_column('dec', 'DEC')
 ind_s19 = np.nonzero(
     ((spec19['zwarning'] == 0) | (spec19['zwarning'] == 16))
     & (spec19['zerr'] < 0.0003)
 )[0]
 print(f"SpecDR19 has {len(ind_s19)} objects.")
-c_s = SkyCoord(ra=spec19['ra'][ind_s19] * u.deg, dec=spec19['dec'][ind_s19] * u.deg)
-c_px = SkyCoord(ra=photx['RA'] * u.deg, dec=photx['DEC'] * u.deg)
 
-idx, sep, _ = c_px.match_to_catalog_sky(c_s)
-idxr, sepr, _ = c_s.match_to_catalog_sky(c_px)
-ind_px = np.nonzero((sep < 3 * u.arcsec) & (idxr[idx] == np.arange(len(sep))))[0]
+ind_px, idx = match_catalogue(spec19[ind_s19])
+
 subind_new = np.nonzero(photx['SpecSource'][ind_px] == 0)[0]
 print(f"Found {len(subind_new)} additional bijective matches of SpecDR19 to Photx.")
 print(f"   ({len(ind_px)} total)")
@@ -214,12 +211,8 @@ photx['SpecSourceIndexSDSS'][ind_px] = ind_s19[idx[ind_px]]
 simbad = Table.read(f'{data_dir}/SIMBADCombined_cleaned.dat', format='ascii')
 print(f"There are {len(simbad)} entries in SIMBAD catalogue.")
 
-c_s = SkyCoord(ra=simbad['ra'] * u.deg, dec=simbad['dec'] * u.deg)
-c_px = SkyCoord(ra=photx['RA'] * u.deg, dec=photx['DEC'] * u.deg)
+ind_px, idx = match_catalogue(simbad)
 
-idx, sep, _ = c_px.match_to_catalog_sky(c_s)
-idxr, sepr, _ = c_s.match_to_catalog_sky(c_px)
-ind_px = np.nonzero((sep < 3 * u.arcsec) & (idxr[idx] == np.arange(len(sep))))[0]
 subind_new = np.nonzero(photx['SpecSource'][ind_px] == 0)[0]
 print(f"Found {len(subind_new)} additional bijective matches of SIMBAD to Photx.")
 print(f"   ({len(ind_px)} total)")
