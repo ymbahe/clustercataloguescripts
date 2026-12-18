@@ -12,7 +12,10 @@ from pdb import set_trace
 data_dir = '/Users/ybahe/Projects/ClusterCatalogues/DATA/SDSS/'
 data_dir_desi = '/Users/ybahe/Projects/ClusterCatalogues/DATA/DESI/'
 specmaster_file = 'SpecMaster_D26.fits'
+specmaster_output_file = 'SpecMasterPlus_D26'
 output_file = 'SpecGalCatalogueBasic_D26.fits'
+
+write_specmaster_output_file = True
 
 # Load the input SpecMaster catalogue
 print(f"Load SpecMaster catalogue...")
@@ -62,8 +65,8 @@ specmaster['LogMstarFSF'][ind_desi] = (
 
 # 3) Stellar masses from kcorrect.
 print(f"Incorporate kcorrect masses...")
-kresult7 = Table.read(f'{data_dir}/KCorrectTableDR7-B.fits', format='fits')
-kresult19 = Table.read(f'{data_dir}/KCorrectTableDR19-B.fits', format='fits')
+kresult7 = Table.read(f'{data_dir}/KCorrectTableDR7-D26.fits', format='fits')
+kresult19 = Table.read(f'{data_dir}/KCorrectTableDR19-D26.fits', format='fits')
 
 # Now integrate the resulting masses (and r-band cmodelmags) into the
 # specmaster catalogue. Because the `kresult` tables do *not* cover the entire
@@ -164,5 +167,9 @@ specgal = vstack((specgal_main, specgal_coda))
 
 print(f"Write result...")
 specgal.write(f'{data_dir}/{output_file}', format='fits', overwrite=True)
+
+if write_specmaster_output_file:
+	specmaster.write(f'{data_dir}/{specmaster_output_file}', format='fits',
+		overwrite=True)
 
 print(f"Done!")
