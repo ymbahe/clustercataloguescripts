@@ -101,20 +101,6 @@ else:
 print("Tree building...")
 tree = cKDTree(pos[ind_ngbgal, :], boxsize=boxsize)
 
-# Set up outputs
-veldisp = np.zeros((n_seed, 4))
-velmean = np.zeros((n_seed, 4))
-ngal = np.zeros((n_seed, 4), dtype=int)
-mstar_ap = np.zeros((n_seed, 4))
-dcom_ap = np.zeros((n_seed, 4))
-mstar_cen = mstar[ind_seed]
-ngal_tot = np.zeros(n_seed)
-mstar_ap_max = np.zeros((n_seed, 4))
-dproj_ap_max = np.zeros((n_seed, 4))
-dvz_ap_max = np.zeros((n_seed, 4))
-dproj_mm = np.zeros((n_seed, 3))
-dvz_mm = np.zeros((n_seed, 3))
-
 # Distance of each seed from its central. NOT a feature, but stored for
 # possible ancillary use.
 dpos_cen = periodic_wrapping(
@@ -142,14 +128,19 @@ exc_ap = True if aperture == 'exclusive' else False
 all_seed_data = None
 print(f"Now going through {n_seed} seed galaxies...")
 
-n_tick = 0
+# Quick pre-check to find total number of seeds processed on this rank
+n_seeds_local = 0
+for iiseed, iseed in enumerate(subind_seed):
+    if iiseed % size == rank: n_seeds_local += 1
+
+iiiseed = -1
 for iiseed, iseed in enumerate(subind_seed):
 
     # Split seeds over available ranks
     if iiseed % size != rank: continue
     
-    n_tick += 1
-    if iiseed % 1000 == 0: print(iiseed)
+    iiiseed += 1
+    if iiiseed % 1000 == 0: print(iiseed)
 
     target = {
         'Coordinates': pos[ind_gal[iseed], :],
@@ -166,19 +157,26 @@ for iiseed, iseed in enumerate(subind_seed):
         all_seed_data = {}
         for key in iseed_data:
             shape = list(iseed_data[key].shape)
-            shape.insert(0, n_seed)
+            shape.insert(0, n_seeds_local)
             all_seed_data[key] = np.zeros(
                 shape=shape, dtype=iseed_data[key].dtype)
+        all_seed_data['iiseed'] = np.zeros(n_seeds_local, dtype=int) - 1
     for key in iseed_data:
-        all_seed_data[key][iiseed, ...] = iseed_data[key]
+        all_seed_data[key][iiiseed, ...] = iseed_data[key]
+    all_seed_data['iiseed'][iiiseed] = iiseed
 
-    # Write output periodically - not just at the end...
-    if n_tick >= np.inf and all_seed_data is not None:
-        with h5.File(output_file, 'w') as o:
-            for key in all_seed_data:
-                o[key] = all_seed_data[key]
-
-            # And also store the true information!
+            
+# Write everything at the end!
+if all_seed_data is not None:
+    with h5.File(output_file, 'w') as o:
+        for key in all_seed_data:
+            o[key] = all_seed_data[key]
+        o.create_group("Header")
+        o["Header"].attrs["NSeedTotal"] = n_seed
+        o["Header"].attrs["NSeedThisFile"] = n_seeds_local
+            
+        # And also store the true information (rank 0 only)
+        if rank == 0:
             o['M200'] = m200[ind_seed]
             if mstar50 is not None:
                 o['LogMstar50kpc'] = mstar50[ind_seed]
@@ -187,20 +185,3 @@ for iiseed, iseed in enumerate(subind_seed):
             o['SeedGalIndex'] = subind_seed
             o['D3D'] = d3d_cen
             o['D2D'] = d2d_cen
-        n_tick = 0
-            
-# Write everything at the end!
-if all_seed_data is not None:
-    with h5.File(output_file, 'w') as o:
-        for key in all_seed_data:
-            o[key] = all_seed_data[key]
-        
-        # And also store the true information!
-        o['M200'] = m200[ind_seed]
-        if mstar50 is not None:
-            o['LogMstar50kpc'] = mstar50[ind_seed]
-        o['CenFlag'] = cenflag[ind_seed]
-        o['SeedIndex'] = ind_seed
-        o['SeedGalIndex'] = subind_seed
-        o['D3D'] = d3d_cen
-        o['D2D'] = d2d_cen

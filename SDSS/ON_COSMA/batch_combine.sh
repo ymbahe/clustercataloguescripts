@@ -15,7 +15,7 @@ percs=(
 
 for i in "${percs[@]}"; do
     echo "$i"
-    python3 combine_flamingo_obs_data.py --perc $i --nfiles 15
+    python3 combine_flamingo_obs_data.py --perc $i
 done
 
 

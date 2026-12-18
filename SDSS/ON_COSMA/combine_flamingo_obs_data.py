@@ -1,19 +1,20 @@
 import numpy as np
 import h5py as h5
 import sys
+import time
 
 import os
+from glob import glob
 
-from pdb import set_trace
 import argparse
+
+t_start = time.time()
 
 print("Parsing input arguments...")
 parser = argparse.ArgumentParser(description="Combine flamingo data.")
 parser.add_argument('--perc')
-parser.add_argument('--nfiles', type=int, default=15)
 args = parser.parse_args()
 
-n_in = args.nfiles
 perc = args.perc
 
 data_dir = '/snap7/scratch/dp004/dc-bahe1/FlamingoObsData'
@@ -29,39 +30,65 @@ in_root = f'FlamingoObsData_L1m9Sz_{perc}p-msc0p1_S76_50kpc_inclusive_ML10p2-Msm
 #in_root = f'FlamingoObsData_L2p8m9_{perc}p-msc0p1_S78_50kpc_unified_inclusive_ML10p8-Msmin11p3.hdf5'
 #in_root = f'FlamingoObsData_L2p8m9_{perc}p-msc0p1_S78_50kpc_unified_inclusive_ML10p5-Msmin11p1.hdf5' #FlamingoObsData_L2p8m9_100p-msc0p1_S77_50kpc_inclusive_ML10p1-Msmin10p9.hdf5' #FlamingoObsData_L2p8m9_80p-msc0p1_S78_50kpc_unified_inclusive.hdf5'
 
-if not os.path.isfile(f'{data_dir}/{in_root}.0'):
-    print(f"No input for '{in_root}'!")
-    sys.exit()
-
 full_output_file = f'{data_dir}/{in_root}'
+full_keys = {'M200', 'LogMstar50kpc', 'CenFlag', 'SeedIndex',
+             'SeedGalIndex', 'D3D', 'D2D'}
+
+# Find all input files ending in .{number}
+files = [p for p in glob(f'{full_output_file}.*')
+         if p.rsplit('.', 1)[1].isdigit()]
+
+# Deal with pathological situation of no input files at all
+if not files:
+    print(f"Hajo. No input at all for '{in_root}'!")
+    sys.exit(1)
+
+# Sort files by rank suffix - not strictly necessary, but helps with progress
+files.sort(key=lambda p: int(p.rsplit('.', 1)[1]))
 
 data = {}
-for iifile in range(n_in):
-    print(iifile)
-    input_file = f'{data_dir}/{in_root}.{iifile}'
-
-    if not os.path.isfile(input_file):
-        print(f"WARNING! Could not find input file {input_file}...")
-        continue
-
+filled = []
+for iifile, input_file in enumerate(files):
+    print(iifile, input_file)
     with h5.File(input_file, 'r') as f:
+        n_total = f['Header'].attrs['NSeedTotal']
+        ind_use = f['iiseed'][...]
+        filled.append(ind_use)
 
-        ind_use = np.nonzero(f['MStarCen'][...] > 0)[0]
         for key in f:
-            if iifile == 0:
-                data[key] = f[key][...]
-                continue
+            if key in ['Header', 'iiseed']: continue
+            tdata = f[key][...]
+            if key in full_keys:
+                data[key] = tdata
             else:
-                tdata = f[key][...]
-                data[key][ind_use, ...] = tdata[ind_use, ...]
+                if key not in data:
+                    data[key] = np.zeros(
+                        (n_total,) + tdata.shape[1:], dtype=tdata.dtype)
+                data[key][ind_use, ...] = tdata
 
-print(data.keys())
-                
+# Re-shape the list-of-lists into one array
+filled = np.concatenate(filled)
+
+# Check that all seeds have been processed
+if len(filled) != n_total or len(np.unique(filled)) != n_total:
+    raise ValueError(f"Filled {len(np.unique(filled))} of {n_total} seeds!")
+
+# Verify that the truth data are present
+if 'M200' not in data:
+    raise ValueError("Truth data are missing!")
+
 with h5.File(full_output_file, 'w') as o:
     for key in data:
         o[key] = data[key]
 
-print(np.count_nonzero(data['MStarCen'] <= 0))
+# To be on the safe side, explicitly check whether any seeds have M* < 0
+if (np.count_nonzero(data['MstarCen']) > 0):
+    raise ValueError(
+        f"There are {np.count_nonzero(data['MstarCen'])} seeds without M*!")
+
+t_end = time.time()
+t_sec = t_end - t_start
+print(f"Successfully combined '{full_output_file}' in {t_sec:.1f} sec.")
       
                 
 
