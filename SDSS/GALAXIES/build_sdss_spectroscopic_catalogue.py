@@ -68,9 +68,12 @@ ind_good = np.nonzero(specgal['objid'][sorter_new[idx_guess]] == specgal_trimmed
 idx_in_new = np.zeros(len(specgal_trimmed), dtype=int) - 1
 idx_in_new[ind_good] = sorter_new[idx_guess[ind_good]]
 
-print("Check: max ObjID offset is", np.max(np.abs(specgal_trimmed['objid'] - specgal['objid'][idx_in_new])))
-print("Check: min idx_in_new is", np.min(idx_in_new))
-
+max_objid_offset = np.max(np.abs(specgal_trimmed['objid'] - specgal['objid'][idx_in_new]))
+min_idx_in_new = np.min(idx_in_new)
+print(f"Check: max ObjID offset is {max_objid_offset}")
+print(f"Check: min idx_in_new is {min_idx_in_new}")
+if max_objid_offset > 0 or min_idx_in_new < 0:
+	raise ValueError("Inconsistent values in matching!")
 
 # Set up three new fields to record the status of mass checks,
 # checks for artificial nature, and manual stellar mass assignment
