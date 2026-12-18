@@ -100,7 +100,7 @@ for icompl, fcompl in enumerate(f_compls):
     if lib_logmass is None:
         lib_logmass = lib_logmass_curr
     else:
-        if np.max(np.abs(lib_logmass - lib_logmass_curr)) > 0.1:
+        if np.max(np.abs(lib_logmass - lib_logmass_curr)) > 0:
             raise ValueError
     if lib_cenflag is None:
         lib_cenflag = lib_cenflag_curr
