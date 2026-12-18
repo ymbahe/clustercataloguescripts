@@ -173,7 +173,7 @@ for iiseed, iseed in enumerate(subind_seed):
         all_seed_data[key][iiseed, ...] = iseed_data[key]
 
     # Write output periodically - not just at the end...
-    if n_tick >= 1000000 and all_seed_data is not None:
+    if n_tick >= np.inf and all_seed_data is not None:
         with h5.File(output_file, 'w') as o:
             for key in all_seed_data:
                 o[key] = all_seed_data[key]
