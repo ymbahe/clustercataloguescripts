@@ -77,6 +77,7 @@ else:
 
 # Do the reordering. Because both ObjID lists are permutations of each other,
 # we can do this through a simple sort, but check the result to be sure.
+assert len(smp) == len(specmaster_objid)
 sorter_sm = np.argsort(specmaster_objid['ObjID'])
 sorter_ph = np.argsort(smp['ObjID'])
 
